@@ -1,0 +1,6 @@
+Jan 01 00:00:01.004              slogger2.4099                    slogger2  4  started
+Jan 01 00:00:03.112               devc_pty.12291                   devc_pty  5  ready
+Jan 01 00:00:09.871                 sensor.86034                    sensor*  2  ThreadCtl(_NTO_TCTL_IO) failed: Operation not permitted
+Jan 01 00:00:09.902                 sensor.86034                    sensor*  2  mmap_device_memory: Operation not permitted
+Jan 01 00:00:10.100                  telem.86040                     telem   1  malloc: ENOMEM while allocating ring buffer
+Jan 01 00:00:11.500                  telem.86040                     telem   3  sample queue 80% full

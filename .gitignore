@@ -1,0 +1,7 @@
+*.qbd.bak
+out/
+*.egg-info/
+__pycache__/
+.venv/
+.env
+build/

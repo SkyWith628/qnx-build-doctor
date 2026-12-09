@@ -1,0 +1,24 @@
+qcc -Vgcc_ntox86_64 -O2 -Wall -o sensor sensor.c -lrt -lpthread
+sensor.c: In function 'main':
+sensor.c:12:10: fatal error: sys/sysinfo.h: No such file or directory
+   12 | #include <sys/sysinfo.h>
+      |          ^~~~~~~~~~~~~~~
+compilation terminated.
+sensor.c:24:36: warning: implicit declaration of function 'get_nprocs' [-Wimplicit-function-declaration]
+sensor.c:27:5: warning: implicit declaration of function 'ThreadCtl' [-Wimplicit-function-declaration]
+   27 |     ThreadCtl(_NTO_TCTL_IO, 0);
+      |     ^~~~~~~~~
+sensor.c:27:15: error: '_NTO_TCTL_IO' undeclared (first use in this function)
+   27 |     ThreadCtl(_NTO_TCTL_IO, 0);
+      |               ^~~~~~~~~~~~
+sensor.c:27:15: note: each undeclared identifier is reported only once for each function it appears in
+sensor.c:40:9: error: 'struct sensor_cfg' has no member named 'rate_hz'
+/opt/qnx800/host/linux/x86_64/usr/bin/ntox86_64-ld: cannot find -lrt: No such file or directory
+/opt/qnx800/host/linux/x86_64/usr/bin/ntox86_64-ld: cannot find -lpthread: No such file or directory
+/opt/qnx800/host/linux/x86_64/usr/bin/ntox86_64-ld: /tmp/ccEa3DAj.o: in function `main':
+sensor.c:(.text+0x44): undefined reference to `sqrt'
+sensor.c:(.text+0x5c): undefined reference to `socket'
+sensor.c:(.text+0x9a): undefined reference to `sendto'
+collect2: error: ld returned 1 exit status
+cc: /opt/qnx800/host/linux/x86_64/usr/lib/gcc/x86_64-pc-nto-qnx8.0.0/12.2.0/../../../../x86_64-pc-nto-qnx8.0.0/bin/ld error 1
+make: *** [Makefile:7: sensor] Error 1
