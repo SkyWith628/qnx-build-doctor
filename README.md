@@ -78,6 +78,10 @@ ssh root@<qemu-ip> slog2info | python -m qnx_build_doctor slog -
 python -m qnx_build_doctor serve     # http://127.0.0.1:8765
 ```
 
+## Codelab
+
+[CODELAB.md](CODELAB.md) walks through porting the demo daemon to QNX 8.0 and running it in a QEMU VM, step by step.
+
 ## Demo project
 
 `examples/broken-sensor/` is a small UDP sensor daemon written "the Linux way" (`sys/sysinfo.h`, `get_nprocs()`, `-lrt -lpthread`, sockets without `-lsocket`, Neutrino calls without headers). Running Build Doctor on it:

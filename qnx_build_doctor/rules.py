@@ -324,8 +324,8 @@ SLOG_PATTERNS = [
         r"(ENOMEM|Not enough memory|out of memory)",
         "qnx-oom",
         "Out of memory on target",
-        "The target ran out of RAM. QEMU images built by mkqnximage default to a small memory size.",
-        "Rebuild the image with more RAM (mkqnximage --ram=...) or check for leaks; `pidin mem` shows per-process usage.",
+        "The target ran out of RAM. Images built by mkqnximage start with a small amount of RAM.",
+        "Give the VM more memory (see `mkqnximage --help` for your image type) or look for a leak; `pidin mem` shows per-process usage.",
     ),
     (
         r"Could not (load|find) library",
