@@ -1,0 +1,5 @@
+qcc -Vgcc_ntox86_64 -O2 -Wall -o sensor sensor.c 
+/home/qnxdev/qnx800/host/linux/x86_64/usr/bin/x86_64-pc-nto-qnx8.0.0-ld: /tmp/filepXnLc5_qcc_9124/sensor.o: in function `main':
+sensor.c:(.text.startup+0x74): undefined reference to `socket'
+/home/qnxdev/qnx800/host/linux/x86_64/usr/bin/x86_64-pc-nto-qnx8.0.0-ld: sensor.c:(.text.startup+0xc0): undefined reference to `sendto'
+make: *** [Makefile:7: sensor] Error 1
