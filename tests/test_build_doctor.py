@@ -41,6 +41,33 @@ def test_rules_cover_known_qnx_porting_issues():
     assert [d.message for d in unclassified] == ["'struct sensor_cfg' has no member named 'rate_hz'"]
 
 
+REAL = FIX / "real"
+
+
+@pytest.mark.parametrize(
+    "log, rule, fix",
+    [
+        ("1-linux-header.log", "qnx-linux-header", None),
+        ("2-neutrino-call.log", "qnx-missing-include", "sys/neutrino.h"),
+        ("3-librt-libpthread.log", "qnx-no-librt", "rt"),
+        ("4-libsocket.log", "qnx-libsocket", "socket"),
+    ],
+)
+def test_rules_on_real_sdp8_logs(log, rule, fix):
+    """Logs captured from QNX SDP 8.0 (qcc 12.2.0) building examples/broken-sensor, one per stage."""
+    findings, unclassified = rules.classify(parse_build_log((REAL / log).read_text()))
+    assert unclassified == []
+    hit = next(f for f in findings if f.rule == rule)
+    if fix:
+        assert any(fix in str(fx.value) for fx in hit.fixes)
+
+
+def test_real_link_errors_use_sdp8_linker_name():
+    diags = parse_build_log((REAL / "4-libsocket.log").read_text())
+    undef = [d.message for d in diags if d.message.startswith("undefined reference")]
+    assert undef == ["undefined reference to 'socket'", "undefined reference to 'sendto'"]
+
+
 def test_env_and_variant_rules():
     findings, _ = rules.classify(parse_build_log("bash: qcc: command not found\ncc: unknown target variant: gcc_ntox86\n"))
     assert {f.rule for f in findings} == {"qnx-env", "qnx-variant"}
@@ -103,7 +130,7 @@ def qnx_project(tmp_path, monkeypatch):
 def test_fix_loop_reaches_clean_build(qnx_project):
     if not shutil.which("make"):
         pytest.skip("make not installed")
-    state = diagnose(cmd=["make"], cwd=str(qnx_project), fix=True, max_rounds=5)
+    state = diagnose(cmd=["make"], cwd=str(qnx_project), fix=True)  # default rounds must cover every stage
     assert state["exit_code"] == 0, report.to_markdown(state)
     assert (qnx_project / "beacon").exists()
     src = (qnx_project / "beacon.c").read_text()

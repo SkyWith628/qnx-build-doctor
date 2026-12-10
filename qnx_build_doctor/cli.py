@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
 
     r = sub.add_parser("run", help="run a build and diagnose it")
     r.add_argument("--fix", action="store_true", help="apply safe fixes and rebuild")
-    r.add_argument("--rounds", type=int, default=3)
+    r.add_argument("--rounds", type=int, default=5, help="max builds (QNX stops at the first failing stage, so each stage costs one)")
     r.add_argument("--cwd", default=".")
     r.add_argument("--json", action="store_true")
     r.add_argument("build", nargs=argparse.REMAINDER, help="build command after --")

@@ -186,7 +186,7 @@ def diagnose(
     cmd: list[str] | None = None,
     cwd: str = ".",
     fix: bool = False,
-    max_rounds: int = 3,
+    max_rounds: int = 5,
     client=None,
 ) -> State:
     """Analyze a build log, or run ``cmd`` (optionally fixing and re-running)."""

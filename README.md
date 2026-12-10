@@ -56,7 +56,7 @@ python -m qnx_build_doctor env       # checks QNX_HOST, QNX_TARGET, qcc and inst
 ## Use
 
 ```bash
-# Diagnose and auto-fix a build, rebuilding up to 3 times
+# Diagnose and auto-fix a build, rebuilding up to 5 times (--rounds)
 python -m qnx_build_doctor run --fix --cwd examples/broken-sensor -- make
 
 # Only diagnose (no edits)
@@ -87,15 +87,26 @@ python -m qnx_build_doctor serve     # http://127.0.0.1:8765
 `examples/broken-sensor/` is a small UDP sensor daemon written "the Linux way" (`sys/sysinfo.h`, `get_nprocs()`, `-lrt -lpthread`, sockets without `-lsocket`, Neutrino calls without headers). Running Build Doctor on it:
 
 1. Round 1 stops on `<sys/sysinfo.h>` and explains the QNX replacement (`_syspage_ptr`, `CLOCK_MONOTONIC`).
-2. After that change, `--fix` adds `#include <sys/neutrino.h>`, removes `-lrt -lpthread`, adds `-lsocket -lm`, and the build passes.
-3. `qbd target qnxuser@<qemu-ip> sensor` copies the binary to the QEMU target and runs it. Run as a non-root user, it gets EPERM from `ThreadCtl(_NTO_TCTL_IO)`; Build Doctor finds that in slog2 and explains the procmgr ability fix.
+2. After that change, `--fix` adds `#include <sys/neutrino.h>`, removes `-lrt -lpthread`, adds `-lsocket`, and the build passes. With the real SDP 8.0 this takes 4 builds, because qcc and ld stop at the first failing stage (compile, then missing `-l`, then undefined symbols).
+3. `qbd target qnxuser@<qemu-ip> sensor` copies the binary to the QEMU target and runs it. Run as a non-root user, it gets EPERM from `ThreadCtl(_NTO_TCTL_IO)`; Build Doctor finds that in the program's output (and in `slog2info` when the program logs there) and explains the procmgr ability fix. As root it runs cleanly.
 
 ## Evidence of QNX use
 
-<!-- TODO after the SDP 8.0 install: paste the real outputs below. -->
-- Builds are produced by QNX SDP 8.0 `qcc -Vgcc_ntox86_64`; `qbd env` output: _TBD_
-- `file sensor` on the result: _TBD (ELF 64-bit x86-64, QNX)_
-- Running on the QNX 8.0 QEMU image made with `mkqnximage`: _TBD_
+Captured on 2026-12-10 with QNX SDP 8.0 (Software Center 2.0.4, qcc 12.2.0) on Ubuntu 24.04 under WSL2, and a QNX 8.0 x86_64 QEMU VM built with `mkqnximage`.
+
+- `qbd env`:
+  ```
+  qcc         ~/qnx800/host/linux/x86_64/usr/bin/qcc
+  mkqnximage  ~/qnx800/host/common/bin/mkqnximage
+  variants    gcc_ntoaarch64le, gcc_ntoaarch64le_cxx, gcc_ntoaarch64le_gpp, gcc_ntox86_64 (default), gcc_ntox86_64_cxx, gcc_ntox86_64_gpp
+  OK: ready to build for QNX 8.0
+  ```
+- `qbd run --fix --cwd examples/broken-sensor -- make` (after the manual `sysinfo` change): `PASS after 4 round(s)`, with these edits: `#include <sys/neutrino.h>`, `-lrt -lpthread` removed, `-lsocket` added.
+- `file sensor`: `ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2`
+- On the VM (`uname -a`: `QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64`):
+  - `qbd target qnxuser@<vm> sensor` → output `ThreadCtl(_NTO_TCTL_IO): Operation not permitted`, explained as *Process lacks the I/O privilege ability*
+  - `qbd target root@<vm> sensor` → `cpus=2 uptime=1460`, *Runs cleanly on QNX*
+- The raw qcc/ld output of each stage is in [`tests/fixtures/real/`](tests/fixtures/real/), and the tests check every rule against it.
 - The rules target QNX-specific APIs: `ThreadCtl`, `_syspage_ptr`, `procmgr_ability`, `libsocket`, `slog2`.
 
 ## Tests
@@ -104,12 +115,12 @@ python -m qnx_build_doctor serve     # http://127.0.0.1:8765
 python -m pytest tests
 ```
 
-The tests use `tests/mock_qcc.py`, a stand-in that reproduces QNX 8.0 toolchain behaviour with the same GCC/ld message formats, so CI runs without the SDP. The fixture logs follow the GCC/ld formats; they will be replaced by logs captured from SDP 8.0.
+The tests use `tests/mock_qcc.py`, a stand-in that reproduces QNX 8.0 toolchain behaviour with the same GCC/ld message formats, so CI runs without the SDP. `tests/fixtures/real/` holds output captured from SDP 8.0 itself (one log per failing stage of the demo), and the tests run the rules on it; the mock stops at the first failing link stage the same way the real `ld` does.
 
 ## Limitations
 
 * Rules cover the most common Linux → QNX porting failures, not everything. Unknown errors go to the AI triage (when a key is set) or are listed as "Not yet explained".
-* Rules are written from QNX documentation and porting guides; each will be re-checked against real SDP 8.0 output, and the fixture logs replaced with captured ones.
+* Rules are written from QNX documentation and porting guides. The ones the demo hits are checked against real SDP 8.0 output; the others (`epoll`, `-ldl`, `-lm`, crash and slog2 rules) are checked only against the mock and saved fixtures so far.
 * Automatic edits are limited to includes, link libraries and the `-V` variant, in direct `qcc` commands or simple Makefiles. CMake projects get the diagnosis but not the edit.
 
 ## Project history
